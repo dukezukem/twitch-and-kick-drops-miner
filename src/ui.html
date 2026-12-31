@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>twitch-drops</title>
+<style>
+  :root {
+    --bg: #0b0f14; --card: #10151c; --card2: #151c26; --border: #2a3441;
+    --text: #d7e0ea; --dim: #8b98a9; --accent: #58a6ff; --green: #7ee787;
+    --red: #ff7b72; --purple: #d2a8ff; --yellow: #febc2e;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+  .logo { color: var(--accent); }
+  .tabs { display: flex; gap: 4px; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .tab {
+    appearance: none; background: transparent; border: 0; border-bottom: 2px solid transparent;
+    color: var(--dim); font: inherit; font-weight: 600; padding: 10px 16px; margin-bottom: -1px; cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-panel { display: flex; flex-direction: column; gap: 18px; overflow-anchor: none; }
+  .account { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip { font: 12px var(--mono); color: var(--dim); background: var(--card2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h2 { margin: 0 0 10px; font-size: 15px; }
+  .card-head h2 { margin: 0; }
+  .muted { color: var(--dim); }
+  .small { font-size: 12px; }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .wrap { flex-wrap: wrap; }
+  .btn {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #0b0f14; }
+  .btn.danger { background: var(--red); border-color: var(--red); color: #0b0f14; }
+  .btn.ghost { background: transparent; }
+  .btn.small { padding: 5px 10px; font-size: 12px; }
+  .btn.del { color: var(--red); background: transparent; }
+  .btn.del:hover:not(:disabled) { border-color: var(--red); }
+  input[type=password], input[type=number], input[type=text], select {
+    background: #06090d; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; font: inherit; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  #tokenInput { flex: 1 1 200px; min-width: 0; font-family: var(--mono); font-size: 13px; }
+  #streamInput { flex: 1 1 220px; min-width: 0; font-family: var(--mono); font-size: 13px; }
+  .stream-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 7px 12px; margin-top: 8px; background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .stream-item a { font-family: var(--mono); font-size: 13px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+  .field input[type=number] { width: 90px; }
+  .field.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 13px; padding-top: 14px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 12px; margin: 18px 0; }
+  .divider::before, .divider::after { content: ""; height: 1px; background: var(--border); flex: 1; }
+  .error { color: var(--red); margin: 10px 0 0; white-space: pre-wrap; }
+  .device { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .device-row { display: flex; gap: 12px; align-items: center; padding: 4px 0; flex-wrap: wrap; }
+  .code { font: 700 26px/1.2 var(--mono); letter-spacing: 4px; color: var(--purple); }
+  .device a { color: var(--accent); word-break: break-all; }
+  .status { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; }
+  .campaign { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-top: 12px; }
+  .campaign:first-child { margin-top: 0; }
+  .campaign-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .campaign-title { font-weight: 600; }
+  .campaign-title a { color: inherit; text-decoration: none; }
+  .campaign-title a:hover { color: var(--accent); text-decoration: underline; }
+  .campaign-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; font-weight: 400; }
+  a.link { color: var(--accent); text-decoration: none; }
+  a.link:hover { text-decoration: underline; }
+  a.tag { text-decoration: none; }
+  .badge { font: 11px var(--mono); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--dim); white-space: nowrap; }
+  .badge.active { color: var(--green); border-color: rgba(126,231,135,.4); background: rgba(126,231,135,.08); }
+  .badge.upcoming { color: var(--yellow); border-color: rgba(254,188,46,.4); background: rgba(254,188,46,.08); }
+  .badge.ready { color: var(--purple); border-color: rgba(210,168,255,.4); background: rgba(210,168,255,.08); }
+  .drop { display: flex; align-items: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; }
+  .bar { flex: 0 0 140px; height: 8px; border-radius: 5px; background: #06090d; border: 1px solid var(--border); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #2f81f7, #7ee787); }
+  .drop-progress { font: 12px var(--mono); color: var(--dim); white-space: nowrap; }
+  .drop-name { flex: 1 1 160px; min-width: 0; word-break: break-word; }
+  .tag { font: 11px var(--mono); padding: 1px 7px; border-radius: 5px; border: 1px solid var(--border); white-space: nowrap; }
+  .tag.claimed { color: var(--green); border-color: rgba(126,231,135,.35); }
+  .tag.ready { color: #0b0f14; background: var(--purple); border-color: var(--purple); font-weight: 700; }
+  .tag.bonus { color: var(--dim); }
+  .empty { color: var(--dim); padding: 8px 0; margin: 0; }
+  #log {
+    margin: 0; background: #06090d; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    font: 12px/1.55 var(--mono); max-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    min-height: 90px;
+  }
+  .log-line .t { color: #5c6b7d; }
+  .log-line.error { color: var(--red); }
+  .log-line.warn { color: var(--yellow); }
+  .log-line.debug { color: var(--dim); }
+  .fp-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fp-head h2 { margin: 0; }
+  .fp-meta { color: var(--dim); font-size: 12px; margin: 2px 0 10px; }
+  .fp-drop { display: flex; align-items: center; gap: 10px; padding: 5px 0; flex-wrap: wrap; }
+  .fp-time { font: 12px var(--mono); color: var(--dim); white-space: nowrap; }
+  .fp-streamers { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .about p { margin: 0 0 10px; }
+  .about ul { margin: 0 0 10px; padding-left: 20px; }
+  .about li { margin: 4px 0; }
+  .about h2 { margin-bottom: 12px; }
+  .about code { font: 12px var(--mono); background: var(--card2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
+  .credit { font-size: 14px; margin: 0; }
+  .credit a { font-weight: 700; text-decoration: none; }
+  .credit a:hover { text-decoration: underline; }
+  .credit .credit-name { color: #ff3b3b; }
+  .credit .credit-site { color: #7cff3b; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">&#9670;</span> twitch-drops</div>
+  <div id="account" class="account hidden">
+    <span id="accountName"></span>
+    <span id="accountId" class="chip"></span>
+    <button id="logoutBtn" class="btn ghost small">Log out</button>
+  </div>
+</header>
+<nav class="tabs" role="tablist">
+  <button id="tabBtnTwitch" class="tab active" role="tab">Twitch</button>
+  <button id="tabBtnKick" class="tab" role="tab">Kick</button>
+  <button id="tabBtnAbout" class="tab" role="tab">About</button>
+</nav>
+<main>
+  <div id="tab-twitch" class="tab-panel">
+  <section id="loginCard" class="card">
+    <h2>Log in to Twitch</h2>
+    <p id="loginHint" class="muted small"></p>
+    <div id="deviceBox" class="device hidden">
+      <div class="device-row"><span class="muted small">Open</span> <a id="deviceLink" href="#" target="_blank" rel="noopener"></a></div>
+      <div class="device-row"><span class="muted small">Code</span> <span id="deviceCode" class="code"></span></div>
+      <div id="deviceStatus" class="muted small">Waiting for you to approve the login...</div>
+    </div>
+    <button id="deviceBtn" class="btn primary">Log in with browser</button>
+    <p id="loginError" class="error hidden"></p>
+    <div class="divider"><span>or paste an access token</span></div>
+    <div class="row wrap">
+      <input id="tokenInput" type="password" placeholder="Twitch access token" autocomplete="off" spellcheck="false">
+      <button id="tokenBtn" class="btn">Save token</button>
+    </div>
+    <p id="tokenError" class="error hidden"></p>
+  </section>
+
+  <section id="facepunchCard" class="card">
+    <div class="fp-head">
+      <h2>Rust drops news <span class="muted small">from twitch.facepunch.com</span></h2>
+      <span class="row">
+        <button id="fpCheckBtn" class="btn small ghost">Check now</button>
+        <a id="fpLink" class="link small" href="https://twitch.facepunch.com/" target="_blank" rel="noopener">Open drops page &nearr;</a>
+      </span>
+    </div>
+    <div id="fpBody"><p class="empty">Checking twitch.facepunch.com...</p></div>
+    <p id="fpError" class="error hidden"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Twitch streams</h2><span id="streamsSummary" class="muted small"></span></div>
+    <p class="muted small" style="margin:0 0 10px">Rust drops only. When this list is not empty, mining watches only these channels. Leave it empty to let the miner pick any live Rust drops channel. Streamer channels added from twitch.facepunch.com are removed from the list when their drops are done.</p>
+    <div class="row wrap">
+      <input id="streamInput" type="text" placeholder="Twitch channel name, e.g. streamer_one" autocomplete="off" spellcheck="false">
+      <button id="streamAddBtn" class="btn">Add</button>
+    </div>
+    <p id="streamError" class="error hidden"></p>
+    <div id="streamList"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <section class="card">
+      <div class="row wrap">
+        <button id="mineBtn" class="btn primary">Start mining</button>
+        <button id="refreshBtn" class="btn ghost">Refresh drops</button>
+        <label class="field">Priority
+          <select id="priority">
+            <option value="ending-soonest">ending-soonest</option>
+            <option value="lowest-remaining">lowest-remaining</option>
+          </select>
+        </label>
+        <label class="field">Interval (s)
+          <input id="interval" type="number" min="5" step="5" value="20">
+        </label>
+        <label class="field check"><input id="pubsub" type="checkbox" checked> Live drop events</label>
+      </div>
+      <div id="mineStatus" class="status muted">Idle.</div>
+      <p id="actionError" class="error hidden"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Drops</h2><span class="row"><span id="dropsSummary" class="muted small"></span><a id="inventoryLink" class="link small" href="https://www.twitch.tv/drops/inventory" target="_blank" rel="noopener">Drops inventory &nearr;</a></span></div>
+      <div id="campaigns"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Log</h2></div>
+      <div id="log"></div>
+    </section>
+  </div>
+  </div>
+
+  <div id="tab-kick" class="tab-panel hidden">
+    <section id="kickCard" class="card">
+      <div class="fp-head">
+        <h2>Rust drops news <span class="muted small">from kick.facepunch.com</span></h2>
+        <span class="row">
+          <button id="kickCheckBtn" class="btn small ghost">Check now</button>
+          <a id="kickLink" class="link small" href="https://kick.facepunch.com/" target="_blank" rel="noopener">Open drops page &nearr;</a>
+        </span>
+      </div>
+      <div id="kickBody"><p class="empty">Checking kick.facepunch.com...</p></div>
+      <p id="kickError" class="error hidden"></p>
+      <p class="muted small" style="margin:12px 0 0">Kick drops need a linked Steam and Kick account: <a class="link" href="https://kick.facepunch.com/connect" target="_blank" rel="noopener">kick.facepunch.com/connect</a>. <a class="link" href="https://kick.com/drops/inventory" target="_blank" rel="noopener">Kick drops inventory &nearr;</a></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Kick streams</h2><span id="kickStreamsSummary" class="muted small"></span></div>
+      <p class="muted small" style="margin:0 0 10px">This list keeps the Kick streamer channels from kick.facepunch.com. Mining runs on Twitch only (Twitch tab). Channels added from kick.facepunch.com are removed from the list when their round ends or the streamer leaves the round.</p>
+      <div class="row wrap">
+        <input id="kickStreamInput" type="text" placeholder="Kick channel name, e.g. streamer_one" autocomplete="off" spellcheck="false">
+        <button id="kickStreamAddBtn" class="btn">Add</button>
+      </div>
+      <p id="kickStreamError" class="error hidden"></p>
+      <div id="kickStreamList"></div>
+    </section>
+  </div>
+
+  <div id="tab-about" class="tab-panel hidden">
+    <section class="card about">
+      <h2>About twitch-drops</h2>
+      <p>This program is a local helper for Rust drops on Twitch and Kick. It runs on your computer. It has a command line and this web page.</p>
+      <p>It is not made by, and not connected to, Twitch, Kick, or Facepunch.</p>
+    </section>
+
+    <section class="card about">
+      <h2>How to get a Twitch token</h2>
+      <p>You can log in to Twitch in two ways. The program only needs the login to read your drops and to claim them.</p>
+      <p><b>Way 1: browser login (easy, no copy).</b> The program makes the token for you. It needs a Twitch app Client ID:</p>
+      <ul>
+        <li>Open <a class="link" href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">dev.twitch.tv/console/apps</a> and click <b>Register Your Application</b>.</li>
+        <li>Name: any name. Client Type: <b>Public</b>. Category: <b>Application Integration</b>. Redirect URL: <code>http://localhost:3000</code>.</li>
+        <li>Copy the <b>Client ID</b>. Start the program with <code>TWITCH_CLIENT_ID=your_client_id</code> in the environment, then start the web page again.</li>
+        <li>On the Twitch tab, click <b>Log in with browser</b>. Open the shown link, type the shown code, and approve. The program saves the token by itself.</li>
+      </ul>
+      <p><b>Way 2: paste a token you already have.</b> This needs no Client ID.</p>
+      <ul>
+        <li>Open <a class="link" href="https://www.twitch.tv/" target="_blank" rel="noopener">twitch.tv</a> in your browser and log in.</li>
+        <li>Open the browser developer tools (F12). Go to <b>Application</b> (Chrome, Edge) or <b>Storage</b> (Firefox) &rarr; <b>Cookies</b> &rarr; <code>https://www.twitch.tv</code>.</li>
+        <li>Find the cookie named <code>auth-token</code> and copy its value. That value is your Twitch access token.</li>
+        <li>On the Twitch tab, paste it in <b>Twitch access token</b> and click <b>Save token</b>. On the command line, run <code>twitch-drops login --token=your_token</code>.</li>
+      </ul>
+      <p><b>Keep your token private.</b> Do not share it and do not post it. A token stops working when you log out of Twitch or change your password. If that happens, get a new token. The program saves the token only on your computer, in <code>auth.json</code>.</p>
+    </section>
+
+    <section class="card about">
+      <h2>Twitch tab</h2>
+      <ul>
+        <li><b>Login:</b> use the browser login, or paste a Twitch access token. The program needs the login to mine and claim drops.</li>
+        <li><b>Rust drops news:</b> reads <a class="link" href="https://twitch.facepunch.com/" target="_blank" rel="noopener">twitch.facepunch.com</a> and shows the current round, its drops, and its streamer channels. It marks new drops and new rounds.</li>
+        <li><b>Mining:</b> watches a live Rust drops channel, counts your watch time, and claims a drop when it is ready. It needs the Twitch login.</li>
+        <li><b>Twitch streams:</b> your channel list. When the list is not empty, mining watches only these channels. You can add or delete channels by hand, or add the streamer channels from the news card with one button.</li>
+        <li><b>Drops:</b> the Rust campaigns on your Twitch account, with progress for each drop.</li>
+        <li><b>Log:</b> what the program did and when.</li>
+      </ul>
+    </section>
+
+    <section class="card about">
+      <h2>Kick tab</h2>
+      <ul>
+        <li><b>Rust drops news:</b> reads <a class="link" href="https://kick.facepunch.com/" target="_blank" rel="noopener">kick.facepunch.com</a> and shows the current round, its drops, and its streamer channels. No Kick login is needed for this.</li>
+        <li><b>Kick streams:</b> your Kick channel list. You can add or delete channels by hand, or add the streamer channels from the news card with one button.</li>
+        <li><b>Kick drops:</b> Kick drops need a Kick account. Link Steam and Kick at <a class="link" href="https://kick.facepunch.com/connect" target="_blank" rel="noopener">kick.facepunch.com/connect</a>, watch a linked Kick streamer while logged in at kick.com, and claim at <a class="link" href="https://kick.com/drops/inventory" target="_blank" rel="noopener">kick.com/drops/inventory</a>.</li>
+        <li><b>Note:</b> this program has no Kick login and no Kick mining yet. It cannot progress or claim Kick drops. It shows the news and keeps the Kick stream list.</li>
+      </ul>
+    </section>
+
+    <section class="card about">
+      <h2>Stream list cleanup</h2>
+      <p>A streamer channel that you add from the news card is marked as auto. The program deletes it from the list when its work is done:</p>
+      <ul>
+        <li><b>Twitch:</b> when all Facepunch streamer drops for that channel are claimed, or when the round ends, changes, or the streamer leaves the round.</li>
+        <li><b>Kick:</b> when the round ends, changes, or the streamer leaves the round.</li>
+      </ul>
+      <p>Channels that you add by hand stay in the list until you delete them.</p>
+    </section>
+
+    <section class="card about">
+      <h2>Your data</h2>
+      <p>All data stays on your computer, in the config folder (<code>~/.config/twitch-drops</code> by default). Set <code>TWITCH_DROPS_CONFIG_DIR</code> to use another folder.</p>
+      <ul>
+        <li><code>auth.json</code>: your Twitch login token.</li>
+        <li><code>streams.json</code> and <code>kick-streams.json</code>: the Twitch and Kick stream lists.</li>
+        <li><code>facepunch.json</code> and <code>kick-facepunch.json</code>: the last drops checks.</li>
+      </ul>
+      <p>The Twitch token goes only to Twitch. The program sends no data to the author.</p>
+    </section>
+
+    <section class="card about">
+      <h2>Command line</h2>
+      <ul>
+        <li><code>twitch-drops ui</code>: start this web page.</li>
+        <li><code>twitch-drops login</code>: log in to Twitch.</li>
+        <li><code>twitch-drops mine</code>: start mining in the terminal.</li>
+        <li><code>twitch-drops facepunch</code> (add <code>--kick</code> for Kick): check the drops news.</li>
+        <li><code>twitch-drops streams</code> (add <code>--kick</code> for Kick): show or edit the stream list.</li>
+        <li><code>twitch-drops list</code>: show your Twitch drops and progress.</li>
+      </ul>
+      <p>Run <code>twitch-drops help</code> to see all commands and flags.</p>
+    </section>
+
+    <section class="card about">
+      <h2>Credit</h2>
+      <p class="credit">Coded by <a class="credit-name" href="https://gumby.net" target="_blank" rel="noopener">Baphomet</a> (<a class="credit-site" href="https://gumby.net" target="_blank" rel="noopener">gumby.net</a>)</p>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let logSeq = 0;
+let miningNow = false;
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('Request failed (HTTP ' + res.status + ')'));
+  return data;
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function fmtDuration(ms) {
+  if (ms <= 0) return '0m';
+  const m = Math.floor(ms / 60000);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  const mm = m % 60;
+  if (d > 0) return d + 'd ' + h + 'h';
+  if (h > 0) return h + 'h ' + mm + 'm';
+  return mm + 'm';
+}
+
+function showError(id, msg) {
+  const el = $(id);
+  if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+  else { el.textContent = ''; el.classList.add('hidden'); }
+}
+
+function renderLogin(s) {
+  const d = s.device || { status: 'idle' };
+  const box = $('deviceBox');
+  if (d.status === 'pending') {
+    box.classList.remove('hidden');
+    $('deviceBtn').disabled = true;
+    $('loginHint').textContent = '';
+    $('deviceStatus').textContent = 'Waiting for you to approve the login...';
+    if (d.userCode && d.verificationUri) {
+      $('deviceLink').textContent = d.verificationUri;
+      $('deviceLink').href = d.verificationUri;
+      $('deviceCode').textContent = d.userCode;
+    } else {
+      $('deviceLink').textContent = '';
+      $('deviceLink').href = '#';
+      $('deviceCode').textContent = '...';
+      $('deviceStatus').textContent = 'Starting browser login...';
+    }
+    showError('loginError', '');
+  } else {
+    box.classList.add('hidden');
+    $('deviceBtn').disabled = !s.clientIdSet;
+    $('loginHint').textContent = s.clientIdSet
+      ? 'Approve a code in your browser. Twitch opens in a new tab.'
+      : 'Browser login needs TWITCH_CLIENT_ID. Set it to the Client ID of your own Public Twitch app and restart. You can still paste a token below.';
+    showError('loginError', d.status === 'error' ? (d.error || 'Login failed.') : '');
+  }
+}
+
+function renderStreams(platform, streams) {
+  const kick = platform === 'kick';
+  const wrap = $(kick ? 'kickStreamList' : 'streamList');
+  const list = streams || [];
+  $(kick ? 'kickStreamsSummary' : 'streamsSummary').textContent = list.length
+    ? list.length + ' channel' + (list.length === 1 ? '' : 's')
+    : '';
+  if (!list.length) {
+    wrap.innerHTML = '<p class="empty">' + (kick ? 'No Kick streams in the list yet.' : 'No streams in the list yet.') + '</p>';
+    return;
+  }
+  const base = kick ? 'https://kick.com/' : 'https://www.twitch.tv/';
+  wrap.innerHTML = list.map((login) =>
+    '<div class="stream-item"><a class="link" href="' + base + encodeURIComponent(login) +
+    '" target="_blank" rel="noopener">' + esc(login) + '</a>' +
+    '<button class="btn small del" data-login="' + esc(login) + '" data-platform="' + platform + '">Delete</button></div>'
+  ).join('');
+}
+
+function fpStateBadge(fp) {
+  if (fp.status === 'active') return { cls: 'active', text: 'ACTIVE' + (fp.endsInMs > 0 ? ', ends in ' + fmtDuration(fp.endsInMs) : '') };
+  if (fp.status === 'upcoming') return { cls: 'upcoming', text: 'UPCOMING' + (fp.startsInMs > 0 ? ', starts in ' + fmtDuration(fp.startsInMs) : '') };
+  if (fp.status === 'ended') return { cls: '', text: 'ENDED' };
+  return { cls: '', text: String(fp.status || 'unknown').toUpperCase() };
+}
+
+const FP_CARDS = {
+  twitch: {
+    label: 'Twitch',
+    host: 'twitch.facepunch.com',
+    prefix: 'fp',
+    body: 'fpBody',
+    error: 'fpError',
+    base: 'https://www.twitch.tv/',
+    streamsKey: 'streams',
+    general: 'any Rust drops stream',
+  },
+  kick: {
+    label: 'Kick',
+    host: 'kick.facepunch.com',
+    prefix: 'kick',
+    body: 'kickBody',
+    error: 'kickError',
+    base: 'https://kick.com/',
+    streamsKey: 'kickStreams',
+    general: 'any Rust Kick stream',
+  },
+};
+
+function renderFacepunchCard(platform, s) {
+  const card = FP_CARDS[platform];
+  showError(card.error, (platform === 'kick' ? s.kickError : s.facepunchError) || '');
+  const body = $(card.body);
+  const fp = platform === 'kick' ? s.kick : s.facepunch;
+  if (!fp) {
+    body.innerHTML = '<p class="empty">Checking ' + card.host + '...</p>';
+    return;
+  }
+  const roundText = card.label + ' Drops' + (fp.round != null ? ' ' + fp.round : '') + (fp.subtitle ? ' - ' + fp.subtitle : '');
+  const badge = fpStateBadge(fp);
+  const badges = ['<span class="badge ' + badge.cls + '">' + esc(badge.text) + '</span>'];
+  if (fp.isNew) badges.push('<span class="badge ready">' + (fp.isNewRound ? 'NEW ROUND' : 'NEW DROPS') + '</span>');
+  const newNames = new Set(fp.newDrops || []);
+  const drops = (fp.drops || []).map((d) =>
+    '<div class="fp-drop"><span class="fp-time">' + esc(d.minutes) + ' min</span>' +
+    '<span class="drop-name">' + esc(d.name) + '</span>' +
+    (newNames.has(d.name) ? '<span class="tag ready">new</span>' : '') +
+    (d.streamer
+      ? '<a class="link small" href="' + card.base + encodeURIComponent(d.streamer) +
+        '" target="_blank" rel="noopener">watch ' + esc(d.streamer) + '</a>'
+      : '<span class="tag bonus">' + card.general + '</span>') +
+    '</div>'
+  ).join('');
+  let streamersHtml = '';
+  const streamers = fp.streamers || [];
+  if (streamers.length) {
+    const inList = new Set(s[card.streamsKey] || []);
+    const missing = streamers.filter((login) => !inList.has(login));
+    streamersHtml =
+      '<p class="muted small" style="margin:12px 0 0">' +
+      (missing.length
+        ? esc(missing.length) + ' streamer channel' + (missing.length === 1 ? ' from this round is' : 's from this round are') + ' not in your stream list.'
+        : 'All streamer channels from this round are in your stream list.') +
+      '</p>' +
+      (missing.length
+        ? '<div class="row wrap" style="margin-top:8px"><button id="' + card.prefix + 'AddBtn" class="btn small">Add ' + esc(missing.length) +
+          ' streamer channel' + (missing.length === 1 ? '' : 's') + ' to list</button></div>'
+        : '') +
+      '<div class="fp-streamers">' + streamers.map((login) =>
+        '<a class="link small" href="' + card.base + encodeURIComponent(login) +
+        '" target="_blank" rel="noopener">' + esc(login) + '</a>'
+      ).join('') + '</div>';
+  } else {
+    streamersHtml = '<p class="muted small" style="margin:12px 0 0">No streamer-specific drops in this round. All drops work on ' + card.general + '.</p>';
+  }
+  body.innerHTML =
+    '<div class="campaign-title">' + esc(fp.title || 'Rust drops') +
+    ' <span class="muted small">' + esc(roundText) + '</span></div>' +
+    '<div class="fp-meta">' +
+    (fp.startsAt && fp.endsAt ? esc(fp.startsAt.slice(0, 10)) + ' to ' + esc(fp.endsAt.slice(0, 10)) + ' UTC' : '') +
+    '</div>' +
+    '<div class="row wrap" style="margin-bottom:8px">' + badges.join('') + '</div>' +
+    drops + streamersHtml;
+}
+
+function renderCampaigns(campaigns, inventoryUrl) {
+  const wrap = $('campaigns');
+  const inventory = inventoryUrl || 'https://www.twitch.tv/drops/inventory';
+  if (!campaigns.length) {
+    wrap.innerHTML = '<p class="empty">No drops campaigns found for this account.</p>';
+    $('dropsSummary').textContent = '';
+    return;
+  }
+  const active = campaigns.filter((c) => c.active).length;
+  const ready = campaigns.reduce((n, c) => n + c.ready, 0);
+  $('dropsSummary').textContent = active + ' active, ' + ready + ' ready to claim';
+  wrap.innerHTML = campaigns.map((c) => {
+    const state = c.active
+      ? { cls: 'active', text: 'ACTIVE, ends in ' + fmtDuration(c.endsInMs) }
+      : c.upcoming
+        ? { cls: 'upcoming', text: 'UPCOMING, starts in ' + fmtDuration(c.startsInMs) }
+        : { cls: '', text: 'ENDED' };
+    const badges = ['<span class="badge ' + state.cls + '">' + esc(state.text) + '</span>'];
+    if (c.active && !c.eligible) badges.push('<span class="badge">account not linked</span>');
+    if (c.ready > 0) badges.push('<span class="badge ready">' + c.ready + ' ready to claim</span>');
+    const titleHref = c.url ? esc(c.url) : inventory;
+    const title = '<a href="' + titleHref + '" target="_blank" rel="noopener">' + esc(c.game) + ' - ' + esc(c.name) + '</a>';
+    const links = ['<a class="link small" href="' + titleHref + '" target="_blank" rel="noopener">Drops page</a>'];
+    if (c.gameUrl) links.push('<a class="link small" href="' + esc(c.gameUrl) + '" target="_blank" rel="noopener">Live drops streams</a>');
+    const drops = c.drops.map((d) => {
+      if (d.isClaimed) {
+        return '<div class="drop"><span class="tag claimed">claimed</span><span class="drop-name">' + esc(d.name) + '</span></div>';
+      }
+      if (d.canClaim) {
+        return '<div class="drop"><a class="tag ready" href="' + esc(inventory) + '" target="_blank" rel="noopener">CLAIM ON TWITCH</a><span class="drop-name">' + esc(d.name) + '</span></div>';
+      }
+      if (d.requiredMinutes > 0) {
+        const ratio = Math.min(Math.max(d.currentMinutes / d.requiredMinutes, 0), 1);
+        const pct = Math.round(ratio * 100);
+        return '<div class="drop"><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+          '<span class="drop-progress">' + d.currentMinutes + '/' + d.requiredMinutes + ' min</span>' +
+          '<span class="drop-name">' + esc(d.name) + '</span></div>';
+      }
+      return '<div class="drop"><span class="tag bonus">bonus</span><span class="drop-name">' + esc(d.name) + '</span></div>';
+    }).join('');
+    return '<div class="campaign"><div class="campaign-head">' +
+      '<div class="campaign-title">' + title +
+      ' <span class="muted small">(' + c.claimedDrops + '/' + c.totalDrops + ' drops)</span>' +
+      '<div class="campaign-links">' + links.join('') + '</div></div>' +
+      '<div class="row">' + badges.join('') + '</div></div>' + drops + '</div>';
+  }).join('');
+}
+
+function renderApp(s) {
+  const mining = Boolean(s.mining);
+  miningNow = mining;
+  $('mineBtn').textContent = mining ? 'Stop mining' : 'Start mining';
+  $('mineBtn').className = 'btn ' + (mining ? 'danger' : 'primary');
+  $('priority').disabled = mining;
+  $('interval').disabled = mining;
+  $('pubsub').disabled = mining;
+  $('inventoryLink').href = s.inventoryUrl || 'https://www.twitch.tv/drops/inventory';
+  renderStreams('twitch', s.streams || []);
+  if (mining) {
+    const ch = s.channel;
+    if (ch) {
+      const href = 'https://www.twitch.tv/' + encodeURIComponent(ch.login);
+      $('mineStatus').innerHTML = 'Watching <a class="link" href="' + esc(href) +
+        '" target="_blank" rel="noopener">' + esc(ch.login) + '</a> for "' + esc(ch.campaignName) +
+        '" (' + esc(ch.game) + ').';
+    } else {
+      $('mineStatus').textContent = 'Mining... looking for a live drops channel.';
+    }
+    $('mineStatus').className = 'status';
+  } else {
+    $('mineStatus').textContent = 'Idle.';
+    $('mineStatus').className = 'status muted';
+  }
+  renderCampaigns(s.campaigns || [], s.inventoryUrl);
+}
+
+function renderLog(s) {
+  const box = $('log');
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  for (const line of s.log.lines) {
+    logSeq = Math.max(logSeq, line.seq);
+    const div = document.createElement('div');
+    div.className = 'log-line ' + line.level;
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = line.time + ' ';
+    const lv = document.createElement('span');
+    lv.className = 't';
+    lv.textContent = String(line.level).toUpperCase().padEnd(5) + ' ';
+    div.append(t, lv, document.createTextNode(line.message));
+    box.appendChild(div);
+  }
+  while (box.childNodes.length > 300) box.removeChild(box.firstChild);
+  if (s.log.lines.length && stick) box.scrollTop = box.scrollHeight;
+}
+
+function render(s) {
+  renderFacepunchCard('twitch', s);
+  renderFacepunchCard('kick', s);
+  renderStreams('twitch', s.streams || []);
+  renderStreams('kick', s.kickStreams || []);
+  if (s.account) {
+    $('loginCard').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    $('account').classList.remove('hidden');
+    $('accountName').textContent = s.account.login;
+    $('accountId').textContent = 'Twitch ID ' + s.account.twitchId;
+    renderApp(s);
+  } else {
+    $('loginCard').classList.remove('hidden');
+    $('app').classList.add('hidden');
+    $('account').classList.add('hidden');
+    renderLogin(s);
+    showError('actionError', '');
+  }
+  renderLog(s);
+}
+
+async function poll() {
+  try {
+    const s = await api('/api/status?after=' + logSeq);
+    render(s);
+  } catch (err) {
+    // Server not ready yet or stopped. Try again.
+  }
+  setTimeout(poll, 2000);
+}
+
+$('deviceBtn').addEventListener('click', async () => {
+  showError('loginError', '');
+  try {
+    await api('/api/login/device', {});
+  } catch (err) {
+    showError('loginError', err.message);
+  }
+});
+
+$('tokenBtn').addEventListener('click', async () => {
+  const token = $('tokenInput').value.trim();
+  if (!token) {
+    showError('tokenError', 'Paste your Twitch access token first.');
+    return;
+  }
+  showError('tokenError', '');
+  $('tokenBtn').disabled = true;
+  try {
+    await api('/api/login/token', { token });
+    $('tokenInput').value = '';
+  } catch (err) {
+    showError('tokenError', err.message);
+  } finally {
+    $('tokenBtn').disabled = false;
+  }
+});
+
+$('tokenInput').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') $('tokenBtn').click();
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await api('/api/logout', {});
+    logSeq = 0;
+    $('log').textContent = '';
+  } catch (err) {
+    showError('actionError', err.message);
+  }
+});
+
+async function addChannel(platform) {
+  const kick = platform === 'kick';
+  const input = $(kick ? 'kickStreamInput' : 'streamInput');
+  const btn = $(kick ? 'kickStreamAddBtn' : 'streamAddBtn');
+  const errId = kick ? 'kickStreamError' : 'streamError';
+  const login = input.value.trim();
+  if (!login) {
+    showError(errId, 'Type a ' + (kick ? 'Kick' : 'Twitch') + ' channel name first.');
+    return;
+  }
+  showError(errId, '');
+  btn.disabled = true;
+  try {
+    const res = await api('/api/streams/add', { login, platform });
+    input.value = '';
+    renderStreams(platform, res.streams);
+  } catch (err) {
+    showError(errId, err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('streamAddBtn').addEventListener('click', () => addChannel('twitch'));
+$('streamInput').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') $('streamAddBtn').click();
+});
+$('kickStreamAddBtn').addEventListener('click', () => addChannel('kick'));
+$('kickStreamInput').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') $('kickStreamAddBtn').click();
+});
+
+for (const [listId, platform] of [['streamList', 'twitch'], ['kickStreamList', 'kick']]) {
+  $(listId).addEventListener('click', async (event) => {
+    const btn = event.target.closest('button[data-login]');
+    if (!btn) return;
+    const errId = platform === 'kick' ? 'kickStreamError' : 'streamError';
+    showError(errId, '');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/streams/delete', { login: btn.dataset.login, platform });
+      renderStreams(platform, res.streams);
+    } catch (err) {
+      showError(errId, err.message);
+      btn.disabled = false;
+    }
+  });
+}
+
+for (const platform of ['twitch', 'kick']) {
+  const card = FP_CARDS[platform];
+  $(card.prefix + 'CheckBtn').addEventListener('click', async () => {
+    showError(card.error, '');
+    $(card.prefix + 'CheckBtn').disabled = true;
+    $(card.body).innerHTML = '<p class="empty">Checking ' + card.host + '...</p>';
+    try {
+      await api('/api/facepunch/check', { platform });
+    } catch (err) {
+      showError(card.error, err.message);
+    } finally {
+      $(card.prefix + 'CheckBtn').disabled = false;
+    }
+  });
+  $(card.body).addEventListener('click', async (event) => {
+    const btn = event.target.closest('#' + card.prefix + 'AddBtn');
+    if (!btn) return;
+    showError(card.error, '');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/facepunch/add-streamers', { platform });
+      renderStreams(platform, res.streams);
+      if (res.added && res.added.length) $(card.body).querySelector('#' + card.prefix + 'AddBtn')?.remove();
+    } catch (err) {
+      showError(card.error, err.message);
+      btn.disabled = false;
+    }
+  });
+}
+
+const TABS = [
+  { name: 'twitch', panel: 'tab-twitch', btn: 'tabBtnTwitch' },
+  { name: 'kick', panel: 'tab-kick', btn: 'tabBtnKick' },
+  { name: 'about', panel: 'tab-about', btn: 'tabBtnAbout' },
+];
+function setTab(name) {
+  const active = TABS.some((t) => t.name === name) ? name : 'twitch';
+  for (const t of TABS) {
+    $(t.panel).classList.toggle('hidden', t.name !== active);
+    $(t.btn).classList.toggle('active', t.name === active);
+  }
+  window.scrollTo(0, 0);
+}
+for (const t of TABS) $(t.btn).addEventListener('click', () => setTab(t.name));
+
+$('refreshBtn').addEventListener('click', async () => {
+  showError('actionError', '');
+  $('refreshBtn').disabled = true;
+  try {
+    await api('/api/refresh', {});
+  } catch (err) {
+    showError('actionError', err.message);
+  } finally {
+    $('refreshBtn').disabled = false;
+  }
+});
+
+$('mineBtn').addEventListener('click', async () => {
+  showError('actionError', '');
+  $('mineBtn').disabled = true;
+  try {
+    if (miningNow) {
+      await api('/api/mine/stop', {});
+    } else {
+      await api('/api/mine/start', {
+        priority: $('priority').value,
+        intervalSeconds: Number($('interval').value),
+        usePubSub: $('pubsub').checked,
+      });
+    }
+  } catch (err) {
+    showError('actionError', err.message);
+  } finally {
+    $('mineBtn').disabled = false;
+  }
+});
+
+poll();
+</script>
+</body>
+</html>

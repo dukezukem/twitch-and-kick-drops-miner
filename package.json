@@ -1,0 +1,36 @@
+{
+  "name": "twitch-drops-miner",
+  "version": "1.0.0",
+  "description": "Mine Twitch drops and claim rewards automatically. Zero dependencies.",
+  "type": "module",
+  "bin": {
+    "twitch-drops": "bin/twitch-drops.js"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/twitch-drops.js",
+    "check": "node --check bin/twitch-drops.js && node --check src/cli.js && node --check src/miner.js && node --check src/ui.js && node --check src/streams.js && node --check src/links.js && node --check src/facepunch.js"
+  },
+  "keywords": [
+    "twitch",
+    "twitch-drops",
+    "drops",
+    "miner",
+    "afk",
+    "claim",
+    "rewards"
+  ],
+  "license": "MIT"
+}
