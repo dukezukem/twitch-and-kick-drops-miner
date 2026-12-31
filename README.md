@@ -1,4 +1,4 @@
-# twitch-drops-miner
+# Twitch and Kick Drops Miner - Rust drops on Twitch and Kick
 
 Mine Twitch drops and claim rewards automatically. Zero dependencies. Runs in Node.js 22 or newer. Works only with the **Rust** game drops.
 

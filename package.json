@@ -1,7 +1,7 @@
 {
   "name": "twitch-drops-miner",
   "version": "1.0.0",
-  "description": "Mine Twitch drops and claim rewards automatically. Zero dependencies.",
+  "description": "Twitch and Kick Drops Miner - Rust drops on Twitch and Kick. Zero dependencies.",
   "type": "module",
   "bin": {
     "twitch-drops": "bin/twitch-drops.js"
