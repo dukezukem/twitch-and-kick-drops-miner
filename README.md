@@ -4,6 +4,24 @@ Mine Twitch drops and claim rewards automatically. Zero dependencies. Runs in No
 
 It finds active Rust drops campaigns for your account, picks a live drops-enabled channel (or a channel from your saved stream list), sends watch requests every 20 seconds (no video is downloaded), listens for drop events, and claims every completed drop.
 
+## Screenshots and video
+
+[![Demo video](docs/screenshots/ui-twitch-tab.png)](docs/media/twitch-drops-demo.mp4)
+
+Click the picture to play the short demo video ([docs/media/twitch-drops-demo.mp4](docs/media/twitch-drops-demo.mp4), 16 seconds, 1.4 MB).
+
+| Twitch tab | Kick tab |
+| --- | --- |
+| ![Twitch tab](docs/screenshots/ui-twitch-tab.png) | ![Kick tab](docs/screenshots/ui-kick-tab.png) |
+
+| About tab | About: Twitch token help |
+| --- | --- |
+| ![About tab](docs/screenshots/ui-about-tab.png) | ![How to get a Twitch token](docs/screenshots/ui-about-token.png) |
+
+![Credit: Coded by Baphomet (gumby.net)](docs/screenshots/ui-about-credit.png)
+
+Coded by Baphomet ([gumby.net](https://gumby.net)).
+
 ## Install
 
 ```bash
