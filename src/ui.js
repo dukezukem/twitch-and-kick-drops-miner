@@ -19,7 +19,21 @@ import { campaignUrl, gameUrl, DROPS_INVENTORY_URL } from './links.js';
 import { loadStreams, addStream, removeStream } from './streams.js';
 import { checkFacepunch, markAutoStreamers, FACEPUNCH_CHECK_INTERVAL_MS } from './facepunch.js';
 
-const PAGE_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui.html');
+/**
+ * Read the web page. A standalone program has the page inside the binary.
+ * A normal Node.js run reads the file next to this module.
+ * @returns {Promise<string>}
+ */
+async function readPage() {
+  try {
+    const sea = await import('node:sea');
+    if (sea.isSea()) return sea.getAsset('ui.html', 'utf8');
+  } catch {
+    // Not a standalone program. Read the file below.
+  }
+  const pageFile = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui.html');
+  return fs.readFileSync(pageFile, 'utf8');
+}
 const MAX_LOG_LINES = 300;
 
 function readJsonBody(req) {
@@ -122,7 +136,7 @@ function openBrowser(url) {
  * Binds to localhost by default. Returns {url, server, close}.
  */
 export async function startUi({ port = 4173, host = '127.0.0.1', open = true } = {}) {
-  const page = fs.readFileSync(PAGE_FILE, 'utf8');
+  const page = await readPage();
 
   const state = {
     auth: null,

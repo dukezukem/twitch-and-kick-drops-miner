@@ -21,6 +21,7 @@
   },
   "scripts": {
     "start": "node bin/twitch-drops.js",
+    "build": "node scripts/build-sea.mjs",
     "check": "node --check bin/twitch-drops.js && node --check src/cli.js && node --check src/miner.js && node --check src/ui.js && node --check src/streams.js && node --check src/links.js && node --check src/facepunch.js"
   },
   "keywords": [
@@ -32,5 +33,9 @@
     "claim",
     "rewards"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "postject": "^1.0.0-alpha.6"
+  }
 }

@@ -22,6 +22,34 @@ Click the picture to play the short demo video ([docs/media/twitch-drops-demo.mp
 
 Coded by Baphomet ([gumby.net](https://gumby.net)).
 
+## Download a ready-made program (no Node.js needed)
+
+Get the program for your system from [Releases](https://github.com/dukezukem/twitch-and-kick-drops-miner/releases/latest).
+The web page is inside the program. You do not need Node.js or `npm`.
+
+| System | File |
+| --- | --- |
+| Linux, x64 (most PCs) | [twitch-drops-linux-x64](https://github.com/dukezukem/twitch-and-kick-drops-miner/releases/latest/download/twitch-drops-linux-x64) |
+| Linux, ARM64 | [twitch-drops-linux-arm64](https://github.com/dukezukem/twitch-and-kick-drops-miner/releases/latest/download/twitch-drops-linux-arm64) |
+| Windows, x64 (most PCs) | [twitch-drops-windows-x64.exe](https://github.com/dukezukem/twitch-and-kick-drops-miner/releases/latest/download/twitch-drops-windows-x64.exe) |
+| Windows, ARM64 | [twitch-drops-windows-arm64.exe](https://github.com/dukezukem/twitch-and-kick-drops-miner/releases/latest/download/twitch-drops-windows-arm64.exe) |
+
+On Linux:
+
+```bash
+chmod +x twitch-drops-linux-x64
+./twitch-drops-linux-x64 ui
+```
+
+On Windows, open a terminal in the download folder and run:
+
+```powershell
+.\twitch-drops-windows-x64.exe ui
+```
+
+The program uses the same commands and the same config folder as the npm version.
+The Windows files are not signed, so Windows may show a SmartScreen warning. Choose "More info" then "Run anyway".
+
 ## Install
 
 ```bash
@@ -189,6 +217,21 @@ await miner.start(); // runs until miner.stop() or Ctrl+C
 - Only Rust campaigns (`game.slug` or `game.name` is `Rust`) are shown and mined. Other games are ignored.
 - If the token expires and a refresh token exists, it is refreshed automatically.
 - Drop events come from `wss://pubsub-edge.twitch.tv/v1`. Without them, progress is checked every 60 seconds.
+
+## Build the standalone programs
+
+The release files are made with Node.js SEA (single executable application):
+
+```bash
+npm install            # installs the build tools only
+npm run build          # builds Linux and Windows files into build/
+node scripts/build-sea.mjs win-x64   # or build one target
+```
+
+Targets: `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`.
+The script downloads the official Node.js binary for each target, bundles the code with esbuild, and puts the code and `src/ui.html` into the binary with postject.
+`build/SHA256SUMS.txt` has the checksums. The program itself still has no runtime dependencies.
+The macOS files are not built because they need a code signature from a Mac.
 
 ## Development
 
