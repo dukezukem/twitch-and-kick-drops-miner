@@ -19,6 +19,7 @@ import { checkFacepunch, markAutoStreamers, FACEPUNCH_URL, facepunchStatePath } 
 const HELP = `twitch-drops - mine Twitch drops and claim rewards automatically
 
 Usage:
+  twitch-drops                    Open the local web interface (same as "ui")
   twitch-drops login              Log in with Twitch (device code, or paste a token)
   twitch-drops logout             Remove the saved login
   twitch-drops whoami             Show the logged-in account
@@ -456,7 +457,7 @@ async function cmdUi(flags, rest = []) {
 
 export async function main(argv) {
   const { positional, flags } = parseArgs(argv);
-  const command = positional[0] ?? 'help';
+  const command = positional[0] ?? 'ui';
 
   switch (command) {
     case 'login':

@@ -38,10 +38,10 @@ On Linux:
 
 ```bash
 chmod +x twitch-drops-linux-x64
-./twitch-drops-linux-x64 ui
+./twitch-drops-linux-x64
 ```
 
-On Windows, open a terminal in the download folder and run:
+On Windows, double-click `twitch-drops-windows-x64.exe`. It starts the local web page and opens your browser. Or open a terminal in the download folder and run:
 
 ```powershell
 .\twitch-drops-windows-x64.exe ui
